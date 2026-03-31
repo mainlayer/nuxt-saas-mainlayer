@@ -1,78 +1,36 @@
-// server/api/billing/plans.get.ts
-//
-// GET /api/billing/plans
-// Returns the available subscription plans and the user's current plan.
+/**
+ * GET /api/billing/plans
+ * Returns available subscription plans and the authenticated user's current plan.
+ */
 
-import { MainlayerClient } from '@mainlayer/sdk';
-
-const mainlayer = new MainlayerClient({
-  apiKey: process.env.MAINLAYER_API_KEY!,
-});
-
-export interface Plan {
-  id: 'free' | 'pro' | 'enterprise';
-  name: string;
-  price: string;
-  description: string;
-  features: string[];
-  resourceId: string;
-}
-
-export const PLANS: Plan[] = [
-  {
-    id: 'free',
-    name: 'Free',
-    price: '$0/month',
-    description: 'Get started for free.',
-    features: ['5 projects', '1 GB storage', 'Community support'],
-    resourceId: process.env.MAINLAYER_FREE_RESOURCE_ID ?? 'plan_free',
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    price: '$29/month',
-    description: 'Everything you need to scale.',
-    features: ['Unlimited projects', '50 GB storage', 'Priority support', 'Analytics'],
-    resourceId: process.env.MAINLAYER_PRO_RESOURCE_ID ?? 'plan_pro',
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    price: 'Custom',
-    description: 'For large teams with advanced needs.',
-    features: ['Everything in Pro', 'SSO', 'Audit logs', 'SLA'],
-    resourceId: process.env.MAINLAYER_ENTERPRISE_RESOURCE_ID ?? 'plan_enterprise',
-  },
-];
+import { getPlans, getCurrentPlan, type PlanId } from '~/server/utils/mainlayer';
 
 export default defineEventHandler(async (event) => {
-  // In production, get userId from session/auth token
-  const userId = getHeader(event, 'x-user-id') ?? 'anonymous';
+  // Get user ID from session/auth (implement per your auth strategy)
+  // This is a placeholder — integrate with your actual auth system
+  const userId = getCookie(event, 'user_id');
 
-  let currentPlan: 'free' | 'pro' | 'enterprise' = 'free';
+  const plans = getPlans().map(plan => ({
+    id: plan.id,
+    name: plan.name,
+    price_usd_cents: plan.price_usd_cents,
+    description: `$${(plan.price_usd_cents / 100).toFixed(2)}/month`,
+    features: plan.features,
+    interval: plan.interval,
+  }));
 
-  if (userId !== 'anonymous') {
+  let currentPlan: PlanId = 'free';
+
+  if (userId) {
     try {
-      const [proAccess, enterpriseAccess] = await Promise.all([
-        mainlayer.resources.verifyAccess(
-          process.env.MAINLAYER_PRO_RESOURCE_ID ?? 'plan_pro',
-          userId,
-        ),
-        mainlayer.resources.verifyAccess(
-          process.env.MAINLAYER_ENTERPRISE_RESOURCE_ID ?? 'plan_enterprise',
-          userId,
-        ),
-      ]);
-
-      if (enterpriseAccess.authorized) currentPlan = 'enterprise';
-      else if (proAccess.authorized) currentPlan = 'pro';
-    } catch (err) {
-      console.error('[Mainlayer] plans.get error:', err);
+      currentPlan = await getCurrentPlan(userId as string);
+    } catch (error) {
+      console.error('[Mainlayer] getCurrentPlan error:', error);
     }
   }
 
   return {
-    plans: PLANS.map(({ resourceId: _, ...p }) => p), // strip internal resourceId
+    plans,
     currentPlan,
   };
 });
