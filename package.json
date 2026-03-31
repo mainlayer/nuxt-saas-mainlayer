@@ -1,0 +1,35 @@
+{
+  "name": "nuxt-saas-mainlayer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nuxt 3 SaaS starter with Mainlayer payments and subscription management",
+  "license": "MIT",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@mainlayer/sdk": "^1.0.0",
+    "nuxt": "^3.11.0",
+    "vue": "^3.4.0",
+    "vue-router": "^4.3.0"
+  },
+  "devDependencies": {
+    "@nuxt/devtools": "latest",
+    "@types/node": "^20.12.0",
+    "@vitest/coverage-v8": "^1.4.0",
+    "typescript": "^5.4.4",
+    "vitest": "^1.4.0",
+    "@vue/test-utils": "^2.4.5",
+    "happy-dom": "^13.10.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
